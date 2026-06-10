@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Documento Técnico — Assistente RAG</title>
+<style>
+  @page { size: A4; margin: 2.5cm; }
+  body { font-family: Arial, Helvetica, sans-serif; font-size: 11pt;
+         line-height: 1.5; color: #111; }
+  h1 { font-size: 15pt; text-align: center; margin-bottom: 2pt; }
+  h2 { font-size: 12pt; margin-top: 18pt; }
+  p.center { text-align: center; margin-top: 0; }
+  table { border-collapse: collapse; width: 100%; margin: 8pt 0; }
+  th, td { border: 1px solid #555; padding: 5pt 8pt; font-size: 10pt;
+           text-align: left; }
+  pre { background: #f3f3f3; padding: 8pt; font-size: 9pt;
+        white-space: pre-wrap; border: 1px solid #ccc; }
+  ul { margin-top: 4pt; }
+</style>
+</head>
+<body>
+
+<h1>Assistente RAG para Dados e Documentos Espaciais</h1>
+<p class="center">GS 2026.1 — Inteligência Artificial Generativa — FIAP, turma 2TIAP(F-Y)</p>
+<p class="center">Ricardo de Paiva Melo (RM 565522) · Pedro Leal Murad (RM 565460) · Jonas Alaf (RM 566479)</p>
+
+<h2>1 Problema escolhido</h2>
+<p>Responder perguntas técnicas sobre a nova economia espacial (clima,
+satélites, agricultura inteligente, monitoramento ambiental, desastres
+naturais e exploração espacial) consultando documentos enviados pelo usuário,
+em vez de depender apenas do conhecimento prévio do modelo de linguagem. O
+assistente cita os trechos usados em cada resposta, reduzindo respostas sem
+fundamento documental.</p>
+
+<h2>2 Arquitetura da solução</h2>
+<p>Aplicação única em Streamlit implementando o fluxo RAG
+(Retrieval-Augmented Generation) de ponta a ponta:</p>
+<pre>upload (PDF/TXT) → extração de texto (pypdf) → divisão em trechos
+(900 caracteres, sobreposição de 150) → embeddings (fastembed,
+BAAI/bge-small-en-v1.5, 384 dimensões) → vector store (Qdrant em
+memória, distância cosseno) → recuperação top-4 → modelo generativo
+(OpenAI gpt-4o-mini) → resposta com trechos-fonte e similaridade</pre>
+
+<h2>3 Ferramentas e modelos utilizados</h2>
+<table>
+  <tr><th>Componente</th><th>Ferramenta</th></tr>
+  <tr><td>Interface com o usuário</td><td>Streamlit (chat e upload na barra lateral)</td></tr>
+  <tr><td>Leitura de documentos</td><td>pypdf (PDF) e decodificação UTF-8 (TXT)</td></tr>
+  <tr><td>Geração de embeddings</td><td>fastembed — modelo <code>BAAI/bge-small-en-v1.5</code></td></tr>
+  <tr><td>Vector store</td><td>Qdrant (modo em memória, métrica cosseno)</td></tr>
+  <tr><td>Modelo generativo</td><td>OpenAI <code>gpt-4o-mini</code>, temperatura 0,2</td></tr>
+</table>
+
+<h2>4 Fluxo RAG implementado</h2>
+<ul>
+  <li>Cada documento enviado é dividido em trechos com sobreposição e
+  indexado no Qdrant com seu embedding.</li>
+  <li>A pergunta do usuário é convertida em embedding e os 4 trechos mais
+  similares são recuperados.</li>
+  <li>Os trechos entram no prompt do modelo generativo, instruído a responder
+  em português somente com base no contexto e a declarar quando a informação
+  não está nos documentos.</li>
+  <li>A interface exibe a resposta e, em painel expansível, os trechos
+  usados, com arquivo de origem e similaridade.</li>
+</ul>
+
+<h2>5 Limitações da solução</h2>
+<ul>
+  <li>O índice vetorial vive em memória: os documentos precisam ser
+  reenviados a cada sessão.</li>
+  <li>O modelo de embeddings é otimizado para inglês; funciona em português
+  com qualidade de recuperação menor.</li>
+  <li>Sem chave de API, a aplicação opera em modo de recuperação (exibe os
+  trechos, sem geração).</li>
+  <li>Não há avaliação quantitativa da qualidade das respostas.</li>
+</ul>
+
+<h2>6 Melhorias futuras</h2>
+<ul>
+  <li>Persistência do índice (Qdrant em disco ou serviço gerenciado).</li>
+  <li>Embeddings multilíngues e reranking dos trechos recuperados.</li>
+  <li>Integração com o painel Space Connect Governance (entrega de GBA do
+  grupo), que já expõe o ponto de acoplamento para a camada generativa.</li>
+</ul>
+
+<h2>7 Repositório</h2>
+<p><a href="https://github.com/ricardopaivamelo/gs-genai-rag">https://github.com/ricardopaivamelo/gs-genai-rag</a></p>
+
+<h2>8 Execução</h2>
+<pre>pip install -r requirements.txt
+export OPENAI_API_KEY=...   # ou colar a chave no campo da barra lateral
+streamlit run app.py</pre>
+
+</body>
+</html>
